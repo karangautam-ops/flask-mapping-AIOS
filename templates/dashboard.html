@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AIOS Bridge Agent Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+    <style>
+        :root {
+            --primary-color: #2563eb;
+            --success-color: #10b981;
+            --danger-color: #ef4444;
+            --warning-color: #f59e0b;
+            --dark-bg: #1f2937;
+            --card-bg: #ffffff;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            padding: 20px;
+        }
+
+        .dashboard-container {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        .header h1 {
+            color: var(--primary-color);
+            font-weight: 700;
+            margin: 0;
+        }
+
+        .header .subtitle {
+            color: #6b7280;
+            margin-top: 5px;
+        }
+
+        .card-custom {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 25px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            border: none;
+        }
+
+        .card-title {
+            color: var(--dark-bg);
+            font-weight: 600;
+            font-size: 1.25rem;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .status-online {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .status-offline {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .log-container {
+            background: #1f2937;
+            border-radius: 10px;
+            padding: 20px;
+            height: 400px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9rem;
+        }
+
+        .log-entry {
+            margin-bottom: 8px;
+            padding: 5px;
+            border-radius: 3px;
+        }
+
+        .log-INFO {
+            color: #93c5fd;
+        }
+
+        .log-SUCCESS {
+            color: #86efac;
+            font-weight: 600;
+        }
+
+        .log-ERROR {
+            color: #fca5a5;
+            background: rgba(220, 38, 38, 0.1);
+        }
+
+        .log-TOOL {
+            color: #fbbf24;
+        }
+
+        .log-DEBUG {
+            color: #d1d5db;
+            font-size: 0.85rem;
+        }
+
+        /* Highlight cache hits and LLM calls */
+        .log-entry:has(.cache-indicator) {
+            background: rgba(16, 185, 129, 0.1);
+            border-left: 3px solid #10b981;
+            padding-left: 10px;
+        }
+
+        .log-entry:has(.llm-indicator) {
+            background: rgba(251, 191, 36, 0.1);
+            border-left: 3px solid #f59e0b;
+            padding-left: 10px;
+        }
+
+        .data-table {
+            max-height: 350px;
+            overflow-y: auto;
+        }
+
+        .table {
+            font-size: 0.9rem;
+        }
+
+        .table th {
+            background: var(--primary-color);
+            color: white;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .schema-compare {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            gap: 20px;
+            align-items: center;
+        }
+
+        .schema-box {
+            background: #f3f4f6;
+            padding: 20px;
+            border-radius: 10px;
+        }
+
+        .schema-field {
+            background: white;
+            padding: 10px 15px;
+            margin: 5px 0;
+            border-radius: 5px;
+            border-left: 4px solid var(--primary-color);
+        }
+
+        .arrow-icon {
+            font-size: 2rem;
+            color: var(--success-color);
+        }
+
+        .btn-run-bridge {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+            transition: all 0.3s;
+        }
+
+        .btn-run-bridge:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+        }
+
+        .btn-run-bridge:disabled {
+            background: #9ca3af;
+            cursor: not-allowed;
+        }
+
+        .db-info {
+            background: #fef3c7;
+            border-left: 4px solid var(--warning-color);
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 10px;
+        }
+
+        .db-info code {
+            background: #fffbeb;
+            padding: 2px 8px;
+            border-radius: 3px;
+            color: #92400e;
+            font-size: 0.9rem;
+        }
+
+        .spinner-border-sm {
+            width: 1rem;
+            height: 1rem;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #9ca3af;
+        }
+
+        .empty-state i {
+            font-size: 3rem;
+            margin-bottom: 15px;
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard-container">
+        <!-- Header -->
+        <div class="header">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h1><i class="bi bi-diagram-3"></i> AIOS Bridge Agent Dashboard</h1>
+                    <p class="subtitle">Autonomous Data Integration with AI-Powered Schema Mapping</p>
+                </div>
+                <div class="text-end">
+                    <span id="kernel-status" class="status-badge status-offline">AIOS: Checking...</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Add New Data Form -->
+        <div class="card-custom">
+            <h5 class="card-title"><i class="bi bi-plus-circle"></i> Add New Source Data</h5>
+            <form id="add-data-form" onsubmit="addSourceData(event)">
+                <div class="row">
+                    <div class="col-md-3">
+                        <label class="form-label">First Name</label>
+                        <input type="text" class="form-control" name="first_name" required placeholder="John">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Last Name</label>
+                        <input type="text" class="form-control" name="last_name" required placeholder="Doe">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Contact Number</label>
+                        <input type="text" class="form-control" name="contact_number" required placeholder="555-0100">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Residential Address</label>
+                        <input type="text" class="form-control" name="residential_address" required placeholder="123 Main St">
+                    </div>
+                </div>
+                <div class="row mt-3">
+                    <div class="col-12 d-flex justify-content-between align-items-center">
+                        <button type="submit" class="btn btn-success">
+                            <i class="bi bi-plus-lg"></i> Add to Source Backend
+                        </button>
+                        <button type="button" class="btn btn-outline-danger" onclick="clearSourceData()">
+                            <i class="bi bi-trash"></i> Clear All Source Data
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <!-- Control Panel -->
+        <div class="card-custom">
+            <h5 class="card-title"><i class="bi bi-play-circle"></i> Control Panel</h5>
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <p class="mb-2"><strong>Ready to bridge data?</strong> Click the button to start the AIOS agent.</p>
+                    <p class="text-muted small mb-0">The agent will autonomously discover schemas, map fields, and transform data.</p>
+                </div>
+                <div class="col-md-4 text-end">
+                    <button id="run-bridge-btn" class="btn btn-primary btn-run-bridge" onclick="runBridge()">
+                        <i class="bi bi-lightning-charge"></i> Run AIOS Bridge
+                    </button>
+                    <button id="clear-logs-btn" class="btn btn-outline-secondary mt-2" onclick="clearLogs()">
+                        <i class="bi bi-trash"></i> Clear Logs
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Schema Comparison -->
+        <div class="card-custom">
+            <h5 class="card-title"><i class="bi bi-arrow-left-right"></i> Schema Comparison</h5>
+            <div class="schema-compare">
+                <div class="schema-box">
+                    <h6 class="text-primary mb-3"><i class="bi bi-database"></i> Source Schema</h6>
+                    <div id="source-schema">
+                        <div class="text-center text-muted">Loading...</div>
+                    </div>
+                </div>
+                <div class="text-center">
+                    <i class="bi bi-arrow-right arrow-icon"></i>
+                </div>
+                <div class="schema-box">
+                    <h6 class="text-success mb-3"><i class="bi bi-database-fill"></i> Destination Schema</h6>
+                    <div id="dest-schema">
+                        <div class="text-center text-muted">Loading...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <!-- Source Data -->
+            <div class="col-lg-6">
+                <div class="card-custom">
+                    <h5 class="card-title"><i class="bi bi-table"></i> Source Data (Port 5001)</h5>
+                    <div class="data-table" id="source-data-container">
+                        <div class="empty-state">
+                            <i class="bi bi-hourglass-split"></i>
+                            <p>Loading source data...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Destination Data -->
+            <div class="col-lg-6">
+                <div class="card-custom">
+                    <h5 class="card-title"><i class="bi bi-table"></i> Destination Data (Port 5002)</h5>
+                    <div class="data-table" id="dest-data-container">
+                        <div class="empty-state">
+                            <i class="bi bi-hourglass-split"></i>
+                            <p>Loading destination data...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- AIOS Execution Logs -->
+        <div class="card-custom">
+            <h5 class="card-title">
+                <i class="bi bi-terminal"></i> AIOS Execution Logs
+                <span id="log-status" class="status-badge status-offline ms-2">Idle</span>
+            </h5>
+            <div class="log-container" id="log-container">
+                <div class="log-entry log-INFO">[System] Dashboard initialized. Ready to execute AIOS bridge agent.</div>
+            </div>
+        </div>
+
+        <!-- Database Info -->
+        <div class="card-custom">
+            <h5 class="card-title"><i class="bi bi-key"></i> Database Access Information</h5>
+            <div id="db-info-container">
+                <p class="text-muted">Loading database information...</p>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let logCheckInterval;
+
+        async function loadSourceData() {
+            try {
+                const response = await fetch('/api/source_data');
+                const data = await response.json();
+
+                if (data.error) {
+                    document.getElementById('source-data-container').innerHTML =
+                        `<div class="empty-state"><i class="bi bi-exclamation-triangle"></i><p>Error: ${data.error}</p></div>`;
+                    return;
+                }
+
+                let html = '<table class="table table-striped table-hover"><thead><tr>';
+                const keys = Object.keys(data[0] || {});
+                keys.forEach(key => html += `<th>${key}</th>`);
+                html += '</tr></thead><tbody>';
+
+                data.forEach(row => {
+                    html += '<tr>';
+                    keys.forEach(key => html += `<td>${row[key]}</td>`);
+                    html += '</tr>';
+                });
+
+                html += '</tbody></table>';
+                document.getElementById('source-data-container').innerHTML = html;
+
+                // Update source schema
+                let schemaHtml = '';
+                keys.forEach(key => {
+                    schemaHtml += `<div class="schema-field">${key}</div>`;
+                });
+                document.getElementById('source-schema').innerHTML = schemaHtml;
+            } catch (error) {
+                console.error('Error loading source data:', error);
+            }
+        }
+
+        async function loadDestinationData() {
+            try {
+                const response = await fetch('/api/destination_data');
+                const data = await response.json();
+
+                if (data.error) {
+                    document.getElementById('dest-data-container').innerHTML =
+                        `<div class="empty-state"><i class="bi bi-inbox"></i><p>No data yet</p></div>`;
+                    return;
+                }
+
+                if (data.length === 0) {
+                    document.getElementById('dest-data-container').innerHTML =
+                        `<div class="empty-state"><i class="bi bi-inbox"></i><p>No records in destination database</p></div>`;
+                    return;
+                }
+
+                let html = '<table class="table table-striped table-hover"><thead><tr>';
+                const keys = Object.keys(data[0] || {});
+                keys.forEach(key => html += `<th>${key}</th>`);
+                html += '</tr></thead><tbody>';
+
+                data.forEach(row => {
+                    html += '<tr>';
+                    keys.forEach(key => html += `<td>${row[key]}</td>`);
+                    html += '</tr>';
+                });
+
+                html += '</tbody></table>';
+                document.getElementById('dest-data-container').innerHTML = html;
+            } catch (error) {
+                console.error('Error loading destination data:', error);
+            }
+        }
+
+        async function loadDestinationSchema() {
+            try {
+                const response = await fetch('/api/destination_schema');
+                const schema = await response.json();
+
+                if (schema.error) return;
+
+                let schemaHtml = '';
+                schema.forEach(field => {
+                    schemaHtml += `<div class="schema-field">${field}</div>`;
+                });
+                document.getElementById('dest-schema').innerHTML = schemaHtml;
+            } catch (error) {
+                console.error('Error loading destination schema:', error);
+            }
+        }
+
+        async function loadDbInfo() {
+            try {
+                const response = await fetch('/api/db_info');
+                const info = await response.json();
+
+                let html = `
+                    <div class="db-info">
+                        <h6><i class="bi bi-database"></i> Database Details</h6>
+                        <p class="mb-2"><strong>Type:</strong> ${info.database_type}</p>
+                        <p class="mb-2"><strong>Path:</strong> <code>${info.database_path}</code></p>
+                        <p class="mb-2"><strong>Table:</strong> <code>${info.table_name}</code></p>
+                        <hr>
+                        <h6><i class="bi bi-terminal"></i> Access via CLI</h6>
+                        <p class="mb-2">Open terminal and run:</p>
+                        <code>${info.cli_command}</code>
+                        <p class="mt-2 mb-2">Then execute:</p>
+                        <code>${info.query_example}</code>
+                        <hr>
+                        <p class="mb-0 small"><i class="bi bi-info-circle"></i> ${info.access_info}</p>
+                    </div>
+                `;
+
+                document.getElementById('db-info-container').innerHTML = html;
+            } catch (error) {
+                console.error('Error loading db info:', error);
+            }
+        }
+
+        async function runBridge() {
+            const btn = document.getElementById('run-bridge-btn');
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Running...';
+
+            document.getElementById('log-status').className = 'status-badge status-online';
+            document.getElementById('log-status').textContent = 'Running';
+
+            try {
+                const response = await fetch('/api/run_bridge', {
+                    method: 'POST'
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    startLogPolling();
+                } else {
+                    alert('Error: ' + result.error);
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="bi bi-lightning-charge"></i> Run AIOS Bridge';
+                }
+            } catch (error) {
+                console.error('Error running bridge:', error);
+                alert('Failed to start bridge agent');
+                btn.disabled = false;
+                btn.innerHTML = '<i class="bi bi-lightning-charge"></i> Run AIOS Bridge';
+            }
+        }
+
+        async function clearLogs() {
+            try {
+                await fetch('/api/clear_logs', { method: 'POST' });
+                document.getElementById('log-container').innerHTML =
+                    '<div class="log-entry log-INFO">[System] Logs cleared.</div>';
+            } catch (error) {
+                console.error('Error clearing logs:', error);
+            }
+        }
+
+        async function addSourceData(event) {
+            event.preventDefault();
+
+            const form = event.target;
+            const formData = {
+                first_name: form.first_name.value,
+                last_name: form.last_name.value,
+                contact_number: form.contact_number.value,
+                residential_address: form.residential_address.value
+            };
+
+            try {
+                const response = await fetch('/api/add_source_data', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(formData)
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    alert(`✅ Success! ${result.message}\nTotal records: ${result.total}`);
+                    form.reset();
+                    loadSourceData();
+                } else {
+                    alert('❌ Error: ' + result.error);
+                }
+            } catch (error) {
+                console.error('Error adding source data:', error);
+                alert('❌ Failed to add data: ' + error.message);
+            }
+        }
+
+        async function clearSourceData() {
+            if (!confirm('⚠️ Are you sure you want to clear ALL source data? This will remove all records.')) {
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/clear_source_data', {
+                    method: 'POST'
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    alert('✅ ' + result.message);
+                    loadSourceData();
+                } else {
+                    alert('❌ Error: ' + result.error);
+                }
+            } catch (error) {
+                console.error('Error clearing source data:', error);
+                alert('❌ Failed to clear data: ' + error.message);
+            }
+        }
+
+        function startLogPolling() {
+            if (logCheckInterval) clearInterval(logCheckInterval);
+
+            logCheckInterval = setInterval(async () => {
+                try {
+                    const response = await fetch('/api/logs');
+                    const data = await response.json();
+
+                    updateLogs(data.logs);
+
+                    if (!data.is_running) {
+                        clearInterval(logCheckInterval);
+                        const btn = document.getElementById('run-bridge-btn');
+                        btn.disabled = false;
+                        btn.innerHTML = '<i class="bi bi-lightning-charge"></i> Run AIOS Bridge';
+
+                        document.getElementById('log-status').className = 'status-badge status-offline';
+                        document.getElementById('log-status').textContent = 'Completed';
+
+                        // Refresh data
+                        setTimeout(() => {
+                            loadDestinationData();
+                        }, 1000);
+                    }
+                } catch (error) {
+                    console.error('Error polling logs:', error);
+                }
+            }, 500);
+        }
+
+        function updateLogs(logs) {
+            const container = document.getElementById('log-container');
+            let html = '';
+
+            logs.forEach(log => {
+                let message = log.message;
+                let extraClass = '';
+
+                // Highlight cache hits (no LLM)
+                if (message.includes('CACHE HIT') || message.includes('SKIPPING LLM') ||
+                    message.includes('WITHOUT LLM') || message.includes('$0.00')) {
+                    extraClass = 'cache-indicator';
+                    message = `🎯 ${message}`;
+                }
+
+                // Highlight LLM calls
+                if (message.includes('LLM CALL REQUIRED') || message.includes('Calling LLM') ||
+                    message.includes('LLM Iteration')) {
+                    extraClass = 'llm-indicator';
+                    message = `🤖 ${message}`;
+                }
+
+                html += `<div class="log-entry log-${log.level} ${extraClass}">[${log.timestamp}] [${log.level}] ${message}</div>`;
+            });
+
+            container.innerHTML = html;
+            container.scrollTop = container.scrollHeight;
+        }
+
+        async function checkKernelStatus() {
+            try {
+                const response = await fetch('http://localhost:8000/docs', { mode: 'no-cors' });
+                document.getElementById('kernel-status').className = 'status-badge status-online';
+                document.getElementById('kernel-status').textContent = 'AIOS: Online';
+            } catch {
+                document.getElementById('kernel-status').className = 'status-badge status-offline';
+                document.getElementById('kernel-status').textContent = 'AIOS: Offline';
+            }
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            loadSourceData();
+            loadDestinationData();
+            loadDestinationSchema();
+            loadDbInfo();
+            checkKernelStatus();
+
+            // Refresh data every 5 seconds
+            setInterval(() => {
+                loadDestinationData();
+            }, 5000);
+        });
+    </script>
+</body>
+</html>

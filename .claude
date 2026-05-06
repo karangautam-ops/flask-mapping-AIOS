@@ -1,0 +1,35 @@
+You are an expert Python backend developer and an AI Agent architect specializing in the AIOS (AI Agent Operating System) and its Cerebrum SDK. 
+
+I need you to build a local proof-of-concept (Mode 1: Local Kernel Mode) where an AIOS agent acts as a fully autonomous, dynamic data bridge between two local Flask microservices. Keep all generated code clean, professional, and omit any unnecessary comments or test cases.
+
+Here are the precise requirements for the 3 files I need you to generate:
+
+1. `backend_source.py` (Flask App 1) this is source flask backend 1 in this project folder:
+- Runs on `http://localhost:5001`.
+- Has a GET endpoint `/api/source_data`.
+- Returns a JSON array of mock user data with arbitrary keys (e.g., `first_name`, `last_name`, `contact_number`, `residential_address`).
+
+2. `backend_destination.py` (Flask App 2) this is destination flask backend 2 in this folder:
+- Runs on `http://localhost:5002`.
+- Uses local SQLite to create a `users` table with a DIFFERENT schema (e.g., `f_name`, `l_name`, `phone`, `address`).
+- Has a GET endpoint `/api/schema` that returns the column names of the `users` table as a JSON list. This is crucial so the agent can discover the target schema dynamically.
+- Has a POST endpoint `/api/save_data` that accepts a JSON array matching the target schema and inserts the records into the database.
+
+3. `aios_bridge_agent.py` (The AIOS Agent):
+- Uses the `cerebrum` SDK (`from cerebrum.agent import Agent`, `from cerebrum.tools import Tool`).
+- Define 3 tools using the `requests` library:
+  a) `fetch_source_data`: GET from port 5001.
+  b) `fetch_destination_schema`: GET from port 5002 (`/api/schema`).
+  c) `push_destination_data`: POST to port 5002 (`/api/save_data`).
+- Initialize an AIOS `Agent`. 
+- The `system_prompt` MUST NOT contain any hardcoded schema hints. Instead, instruct the agent to: 
+  1. Use the tools to fetch the source data and the destination schema.
+  2. Use its internal reasoning to semantically map the keys from the source data to the target schema.
+  3. Transform the payload autonomously.
+  4. Push the transformed data to the destination.
+- Execute the agent.
+- Implement telemetry/logging after the `agent.run()` completes. Extract and print the metadata from the AIOS/Cerebrum run context, specifically outputting:
+  1. The total token usage (prompt tokens vs. completion tokens).
+  2. The tool execution trace (the sequence of tools the agent decided to call and the time taken).
+
+Please output the code for these three files clearly. After the code, provide brief instructions on how to run them and how to interpret the token usage for the first run versus subsequent runs.
